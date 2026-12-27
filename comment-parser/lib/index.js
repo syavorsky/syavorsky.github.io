@@ -560,9 +560,10 @@ var CommentParser = (function (exports) {
                 tokens.name === '' &&
                 tokens.type === '' &&
                 tokens.description === '';
-            // dangling '*/'
-            if (tokens.end === markers.end && isEmpty) {
-                tokens.start = space(w.start + 1);
+            // dangling '*/', or an empty one-liner
+            if (tokens.end !== '' && isEmpty) {
+                const isOpening = tokens.delimiter === markers.start;
+                tokens.start = space(isOpening ? w.start : w.start + 1);
                 return Object.assign(Object.assign({}, line), { tokens });
             }
             switch (tokens.delimiter) {
@@ -586,15 +587,17 @@ var CommentParser = (function (exports) {
                 type: false,
                 name: false,
             };
+            // strip the whitespace on right, unless it separates the end marker
+            const trimEnd = (post) => (tokens.end === '' ? '' : post);
             if (tokens.description === '') {
                 nothingAfter.name = true;
-                tokens.postName = '';
+                tokens.postName = trimEnd(tokens.postName);
                 if (tokens.name === '') {
                     nothingAfter.type = true;
-                    tokens.postType = '';
+                    tokens.postType = trimEnd(tokens.postType);
                     if (tokens.type === '') {
                         nothingAfter.tag = true;
-                        tokens.postTag = '';
+                        tokens.postTag = trimEnd(tokens.postTag);
                         if (tokens.tag === '') {
                             nothingAfter.delim = true;
                         }
@@ -613,6 +616,7 @@ var CommentParser = (function (exports) {
         return (_a) => {
             var { source } = _a, fields = __rest$2(_a, ["source"]);
             w = source.reduce(getWidth(markers), Object.assign({}, zeroWidth$1));
+            intoTags = false;
             return rewireSource(Object.assign(Object.assign({}, fields), { source: source.map(update) }));
         };
     }
@@ -645,6 +649,7 @@ var CommentParser = (function (exports) {
         const update = (line) => (Object.assign(Object.assign({}, line), { tokens: Object.assign(Object.assign({}, line.tokens), { start: pad(line.tokens.start) }) }));
         return (_a) => {
             var { source } = _a, fields = __rest$1(_a, ["source"]);
+            shift = undefined;
             return rewireSource(Object.assign(Object.assign({}, fields), { source: source.map(update) }));
         };
     }
